@@ -147,10 +147,12 @@ Do these on the old PC while it still works.
      winget export -o D:\apps.json
      ```
 8. **Download network drivers for the new PC.** If you're moving the drive to a new motherboard, put its chipset, LAN, and Wi-Fi drivers on a USB stick, from the board or PC maker's support page. Windows may not have a working network driver on the first boot. While you're there, get the board's newest BIOS file (**4.7**), and the new graphics driver if you're changing graphics card brands.
-9. **Shut down fully** before you take the drive out. This command shuts down without the fast startup hibernation file, so Windows starts fresh on the new hardware:
-   ```cmd
-   shutdown /s /t 0
-   ```
+9. **Eject the USB stick** with the app list and drivers on it. In File Explorer, right-click the drive and choose **Eject**. Wait for **Safe To Remove Hardware** before you unplug it. If the drive isn't in File Explorer, use the **Safely Remove Hardware and Eject Media** icon in the taskbar's notification area instead.
+   - **"Problem Ejecting USB Mass Storage Device":** a program or window still has a file open on it. Close it, and eject again.
+10. **Shut down fully** before you take the drive out. This command shuts down without the fast startup hibernation file, so Windows starts fresh on the new hardware:
+    ```cmd
+    shutdown /s /t 0
+    ```
 
 ## 4. Route B: Move Your Drive to a New PC
 
