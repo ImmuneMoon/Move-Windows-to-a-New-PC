@@ -295,7 +295,43 @@ Try these in order:
    Decrypting runs in the background, and you can keep using the PC.
 8. **Optional: clear out ghost devices.** In **Device Manager** (right-click the **Start** button and choose **Device Manager**), choose **View** > **Show hidden devices**. Grayed-out entries are devices that are no longer connected. They're normally harmless, so only uninstall one if you know it belonged to the old PC and it's causing a problem.
 
-**Switching graphics card brands, such as NVIDIA to AMD?** Until the new driver is installed, Windows runs the card with **Microsoft Basic Display Adapter**, which drives only one monitor. A second screen staying black at this point doesn't mean the card or the port is faulty. Check **Device Manager** > **Display adapters**: if the card is listed and working, install its driver. Plug monitors into the graphics card, not the motherboard, because some boards' USB-C ports carry data only, with no video. To clear out the old brand's drivers and apps, run [Display Driver Uninstaller (DDU)](https://www.wagnardsoft.com/display-driver-uninstaller-ddu-) in Safe Mode, following its instructions.
+**Switching graphics card brands, such as NVIDIA to AMD?** Until the new driver is installed, Windows runs the card with **Microsoft Basic Display Adapter**, which drives only one monitor. A second screen staying black at this point doesn't mean the card or the port is faulty. Check **Device Manager** > **Display adapters**: if the card is listed and working, install its driver. Plug monitors into the graphics card, not the motherboard, because some boards' USB-C ports carry data only, with no video. Once the new card works, clear out the old brand's software as below.
+
+#### Remove the old graphics card's software
+Do this only when the old card is out of the PC and your monitors work on the new one. **Skip it on a laptop or PC that still has a card of the old brand.** These steps are for NVIDIA. For another brand, put its name in place of NVIDIA.
+
+1. **Make a restore point,** so you can undo this:
+   1. Press the **Windows key**, type `Create a restore point`, and press **Enter**. The **System Properties** window opens on its **System Protection** tab.
+   2. In the list of drives, find the one marked **(System)**. If its **Protection** says **Off**, click it, then click **Configure...**, choose **Turn on system protection**, and click **OK**.
+   3. Click **Create...**, type a name such as `Before removing NVIDIA`, and click **Create**. Wait for **The restore point was created successfully**, then click **Close**.
+2. **Uninstall its apps.** Press **Windows key + I** to open Settings, click **Apps**, then **Installed apps**. Type `NVIDIA` in the search box. For each result, click the **three dots** beside it, then **Uninstall**, then **Uninstall** again, and follow what the uninstaller asks. If one offers to restart, choose to restart later until you've done them all.
+3. **Restart the PC.**
+4. **List any driver packages left behind.** The uninstaller can refuse to remove the display driver, for example with an "access denied" message. Right-click the **Start** button, choose **Terminal (Admin)** (**Windows PowerShell (Admin)** on Windows 10), and click **Yes** at **User Account Control**. Paste this and press **Enter**:
+
+   ```powershell
+   pnputil /enum-drivers |
+     Select-String 'Provider Name:.*NVIDIA' -Context 2,2
+   ```
+
+   `pnputil` is Windows' driver tool, and `/enum-drivers` lists every driver package added to this PC. `Select-String` keeps only the ones whose provider is NVIDIA, with the two lines above and below each. This only reads, and changes nothing. It looks for the English words **Provider Name**, so on Windows in another language, use the wording yours shows.
+   * **If it prints nothing:** no packages are left. Close the window. You're done.
+   * **If it prints some:** each has a **Published Name** such as `oem12.inf`. Write down every one. There can be several, for the display, its sound and its USB port.
+   * **The window:** keep it open.
+5. **Remove each one,** with its own number in place of `oem12.inf`:
+
+   ```powershell
+   pnputil /delete-driver oem12.inf /uninstall /force
+   ```
+
+   `/delete-driver` removes the package, `/uninstall` takes it off any device using it, and `/force` removes it even if a device still lists it. **Check the number before you press Enter:** this deletes whichever package you name, and it doesn't ask first.
+   * **Went well:** it says the driver package was uninstalled and deleted (unsure of the exact wording).
+   * **If it says access is denied:** the window isn't an administrator one. Open it again as in step 4.
+   * **If it says the file can't be found:** check the number against your list.
+6. **Check it.** Run the command from step 4 again. It should print nothing. Close the window, and restart the PC.
+
+**If some of it still won't go,** use [Display Driver Uninstaller (DDU)](https://www.wagnardsoft.com/display-driver-uninstaller-ddu-), a free tool that clears out graphics drivers. Run it in Safe Mode, following its instructions.
+
+**If something goes wrong,** open **Create a restore point** again, click **System Restore...**, and pick the restore point you made.
 
 **Switching between AMD and Intel?** If the old PC still runs, uninstall its chipset software (AMD's chipset software, or Intel's chipset, Management Engine, and RST software) before you move the drive. On the new PC, install the new platform's chipset driver before anything else. If the install still misbehaves, a clean install is the better fix.
 
@@ -563,6 +599,7 @@ Recreate them only after your final pass. Don't run a `/MIR` copy onto a drive t
 | The troubleshooter **finds no devices** or can't reactivate them | Your account doesn't list this license against a device it recognizes. | Use the Product Activation Portal or phone activation (**Section 5**, step 4). |
 | The **clock is hours off** on the first boot | The Windows Time service is stopped, so nothing corrects the new board's clock. | Start the service and resync (**4.5**). |
 | **Only one monitor works** after changing graphics card brands | Until the new driver is installed, Windows uses Microsoft Basic Display Adapter, which drives one monitor. | Install the new card's driver. Plug monitors into the graphics card, because some boards' USB-C ports carry no video. |
+| The **old graphics card's uninstaller is refused**, such as with "access denied" | The old driver package is still registered with Windows. | Remove the package with `pnputil` (**4.5**, **Remove the old graphics card's software**). |
 | Windows asks you to **set up your PIN again** | A BIOS update reset the firmware TPM, where Windows Hello keeps its keys. | Set the PIN up again. This is expected (**4.7**). |
 | **Case lighting doesn't respond** on the new board | The board's lighting controller may need a firmware update. | On the board's support page, look under **Utility** or **Firmware** for a lighting (RGB or LED) controller update, and update the BIOS. Only one app can control the lights at a time, so turn off **Dynamic Lighting** in **Settings** > **Personalization** if you use another lighting app. |
 | A **USB enclosure disappears** during the copy | It switched off when Windows spun the idle disk down. | Switch it back on, and turn off disk sleep for the migration (**10.2**). |
@@ -595,7 +632,7 @@ Recreate them only after your final pass. Don't run a `/MIR` copy onto a drive t
 * Dell, [Switching SATA modes: AHCI to RAID on Dell Data Security Windows computers](https://www.dell.com/support/kbdoc/en-us/000124714/how-to-switch-from-ahci-to-raid-on-dell-data-security-windows-systems)
 
 **Drivers, the clock, and drive letters**
-* Microsoft Learn: [Microsoft Basic Display Driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/microsoft-basic-display-driver), [Windows Time service tools and settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings), [Set-Partition](https://learn.microsoft.com/en-us/powershell/module/storage/set-partition) and [Get-PhysicalDisk](https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk)
+* Microsoft Learn: [Microsoft Basic Display Driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/microsoft-basic-display-driver), [Windows Time service tools and settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings), [PnPUtil command syntax](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-command-syntax), [Set-Partition](https://learn.microsoft.com/en-us/powershell/module/storage/set-partition) and [Get-PhysicalDisk](https://learn.microsoft.com/en-us/powershell/module/storage/get-physicaldisk)
 * Wagnardsoft, [Display Driver Uninstaller (DDU)](https://www.wagnardsoft.com/display-driver-uninstaller-ddu-)
 
 **Copying data drives**
